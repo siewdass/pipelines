@@ -1,5 +1,7 @@
-import { Controller, Post, Patch, Body, HttpException, HttpStatus, Headers, Logger } from '@nestjs/common'
+import { Controller, Post, Patch, Get, Body, HttpException, HttpStatus, Req, UseGuards, Logger } from '@nestjs/common'
+import { Request } from 'express'
 import * as bcrypt from 'bcrypt'
+import * as jwt from 'jsonwebtoken'
 import { ProjectService } from '../project/project.service'
 import { User, UserSchema } from '../user/user.schema'
 import { Account, AccountSchema } from '../account/account.schema'
@@ -17,6 +19,8 @@ import {
 } from './authentication.dto'
 import { Role, RoleSchema } from '../user/role.schema'
 import { Permission, PermissionSchema } from '../user/permission.schema'
+import { ProjectGuard } from '../project/project.guard'
+import { UserAuthGuard } from '../authorization/user.guard'
 
 @Controller('authentication')
 export class AuthenticationController {
@@ -32,19 +36,23 @@ export class AuthenticationController {
 	}
 
 	@Post('signup')
-	async register(@Headers('project-id') projectId: string, @Body() { email, password, name }: RegisterRequestDto): Promise<RegisterResponseDto> {
+	@UseGuards(ProjectGuard)
+	async register(@Req() req: Request & { projectId: string }, @Body() { email, password, name }: RegisterRequestDto): Promise<RegisterResponseDto> {
+		const projectId = req.projectId
 		this.logger.log(`User registration attempt: ${email} (Project: ${projectId})`)
 		const userModel = await this.projectService.getProjectModel(projectId, UserSchema, User.name)
 		const existingUser = await userModel.findOne({ email }).lean().exec()
 		if (existingUser) throw new HttpException('User already exists', HttpStatus.CONFLICT)
-		const newUser = new userModel({ email, password, name })
+		const newUser = new userModel({ email, password: await bcrypt.hash(password, 10), name })
 		await newUser.save()
 		this.logger.log(`User registered successfully: ${newUser._id}`)
 		return { success: true, message: 'Register success' }
 	}
 
 	@Post('signin')
-	async login(@Headers('project-id') projectId: string, @Body() { email, password }: LoginRequestDto): Promise<LoginResponseDto & { user: any }> {
+	@UseGuards(ProjectGuard)
+	async login(@Req() req: Request & { projectId: string }, @Body() { email, password }: LoginRequestDto): Promise<LoginResponseDto & { user: any }> {
+		const projectId = req.projectId
 		this.logger.log(`User login attempt: ${email}`)
 		const userModel = await this.projectService.getProjectModel(projectId, UserSchema, User.name)
 		const foundUser = (await this.authService.validateUser(userModel, email, password)) as any
@@ -62,6 +70,29 @@ export class AuthenticationController {
 				id: foundUser._id,
 				email: foundUser.email,
 				name: foundUser.name,
+				permissions
+			}
+		}
+	}
+
+	// Restores the session from the user token after a page reload
+	@Get('me')
+	@UseGuards(ProjectGuard, UserAuthGuard)
+	async me(@Req() req: Request & { projectId: string; userId?: string }): Promise<LoginResponseDto> {
+		if (!req.userId) throw new HttpException('User token is missing', HttpStatus.UNAUTHORIZED)
+
+		const userModel = await this.projectService.getProjectModel(req.projectId, UserSchema, User.name)
+		const found = await userModel.findById(req.userId).select('-password').lean().exec()
+		if (!found) throw new HttpException('User not found', HttpStatus.NOT_FOUND)
+
+		const permissions = await this.getUserPermissions(req.projectId, found.roles || [])
+		return {
+			success: true,
+			message: 'Session restored',
+			user: {
+				id: found._id,
+				email: found.email,
+				name: found.name,
 				permissions
 			}
 		}
@@ -90,18 +121,56 @@ export class AuthenticationController {
 	}
 
 	@Post('recover')
-	async recover(@Body() _: RecoverRequestDto): Promise<RecoverResponseDto> {
-		return { success: true, message: 'Recover success' }
+	@UseGuards(ProjectGuard)
+	async recover(@Req() req: Request & { projectId: string }, @Body() body: RecoverRequestDto): Promise<RecoverResponseDto> {
+		const userModel = await this.projectService.getProjectModel(req.projectId, UserSchema, User.name)
+		const user = await userModel.findOne({ email: body.email }).lean().exec()
+
+		if (user) {
+			const secret = process.env.USER_JWT_SECRET || 'dev-user-secret'
+			const resetToken = jwt.sign(
+				{ userId: user._id, projectId: req.projectId, purpose: 'password-reset' },
+				secret,
+				{ expiresIn: '1h' }
+			)
+			// TODO: dispatch email using project email-settings when SMTP/provider transport is configured
+			void resetToken
+		}
+
+		return { success: true, message: 'If the email exists, a recovery link has been sent' }
 	}
 
 	@Patch('save')
-	async save(@Body() _: RecoverRequestDto): Promise<RecoverResponseDto> {
-		return { success: true, message: 'Recover success' }
+	@UseGuards(ProjectGuard)
+	async save(@Req() req: Request & { projectId: string }, @Body() body: ResetRequestDto): Promise<ResetResponseDto> {
+		return this.reset(req, body)
 	}
 
 	@Post('reset')
-	async reset(@Body() _: ResetRequestDto): Promise<ResetResponseDto> {
-		return { success: true, message: 'Reset success' }
+	@UseGuards(ProjectGuard)
+	async reset(@Req() req: Request & { projectId: string }, @Body() body: ResetRequestDto): Promise<ResetResponseDto> {
+		const secret = process.env.USER_JWT_SECRET || 'dev-user-secret'
+		let payload: { userId?: string; projectId?: string; purpose?: string }
+		try {
+			payload = jwt.verify(body.token, secret) as { userId?: string; projectId?: string; purpose?: string }
+		} catch {
+			throw new HttpException('Invalid or expired reset token', HttpStatus.BAD_REQUEST)
+		}
+
+		if (payload.purpose !== 'password-reset' || payload.projectId !== req.projectId || !payload.userId) {
+			throw new HttpException('Invalid reset token', HttpStatus.BAD_REQUEST)
+		}
+
+		const userModel = await this.projectService.getProjectModel(req.projectId, UserSchema, User.name)
+		const hashedPassword = await bcrypt.hash(body.newPassword, 10)
+		const updated = await userModel.findByIdAndUpdate(
+			payload.userId,
+			{ $set: { password: hashedPassword } },
+			{ new: true }
+		).lean().exec()
+
+		if (!updated) throw new HttpException('User not found', HttpStatus.NOT_FOUND)
+		return { success: true, message: 'Password reset successfully' }
 	}
 
 	@Post('account/register')

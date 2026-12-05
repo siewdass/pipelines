@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useParams } from "react-router";
 import { 
   HiOutlineUsers, 
   HiOutlineUserCircle, 
@@ -16,30 +17,33 @@ import ComponentCard from "../../components/common/ComponentCard";
 import { useQuery, useMutate } from "../../hooks/useFetch";
 import { useToast } from "../../hooks/useToast";
 import { api } from "../../services/api";
+import { useProjectToken } from "../../hooks/useProjectToken";
 
 const ProjectUsers: React.FC = () => {
+  const { id } = useParams();
+  const tokenReady = useProjectToken(id);
   const [activeView, setActiveView] = useState<'users' | 'roles' | 'permissions'>('users');
   const toast = useToast();
 
   // --- Users ---
-  const [data, loadingUsers, refetchUsers] = useQuery<{ success: boolean; users: any[] }>('project-users', '/user');
-  const [createUser, creating] = useMutate('post', '/user', 'project-users');
+  const [data, loadingUsers, refetchUsers] = useQuery<{ success: boolean; users: any[] }>(`project-users-${id}`, '/user', undefined, { enabled: tokenReady });
+  const [createUser, creating] = useMutate('post', '/user', `project-users-${id}`);
   const [showUserForm, setShowUserForm] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [assigningUser, setAssigningUser] = useState<string | null>(null);
 
   // --- Roles ---
-  const [rolesData, loadingRoles, refetchRoles] = useQuery<{ success: boolean; roles: any[] }>('project-roles', '/user/roles');
-  const [createRole, creatingRole] = useMutate('post', '/user/roles', 'project-roles');
+  const [rolesData, loadingRoles, refetchRoles] = useQuery<{ success: boolean; roles: any[] }>(`project-roles-${id}`, '/user/roles', undefined, { enabled: tokenReady });
+  const [createRole, creatingRole] = useMutate('post', '/user/roles', `project-roles-${id}`);
   const [showRoleForm, setShowRoleForm] = useState(false);
   const [roleName, setRoleName] = useState("");
   const [roleDesc, setRoleDesc] = useState("");
   const [assigningRole, setAssigningRole] = useState<string | null>(null);
 
   // --- Permissions ---
-  const [permsData, loadingPerms, refetchPerms] = useQuery<{ success: boolean; permissions: any[] }>('project-permissions', '/user/roles/permissions');
-  const [createPerm, creatingPerm] = useMutate('post', '/user/roles/permissions', 'project-permissions');
+  const [permsData, loadingPerms, refetchPerms] = useQuery<{ success: boolean; permissions: any[] }>(`project-permissions-${id}`, '/user/roles/permissions', undefined, { enabled: tokenReady });
+  const [createPerm, creatingPerm] = useMutate('post', '/user/roles/permissions', `project-permissions-${id}`);
   const [showPermForm, setShowPermForm] = useState(false);
   const [permName, setPermName] = useState("");
   const [permResources, setPermResources] = useState("");

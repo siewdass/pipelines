@@ -21,8 +21,8 @@ export class ProjectGuard implements CanActivate {
 		}
 
 		try {
-			// El secreto con el que se firmaron los tokens de proyecto
-			const secret = process.env.ACCOUNT_JWT_SECRET || 'dev-account-secret'
+			// Los tokens de proyecto se firman con un secreto dedicado, distinto al de cuentas
+			const secret = process.env.PROJECT_JWT_SECRET || 'dev-project-secret'
 			const payload = jwt.verify(projectToken, secret) as any
 			
 			const id = payload.id || payload.projectId

@@ -2,7 +2,7 @@ const axios = require('axios');
 
 const API_BASE_URL = 'http://localhost:8000';
 
-const USER_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJlODZiNjQ5LTFlNmUtNGFhNy1hOTMxLTc4M2M5YjVmNTViZSIsImFjY291bnRJZCI6IjI0YzIyOWY2LThjZWMtNDdlMy05MDRlLTc1MTBmYTk0NzMxZiIsImlhdCI6MTc3MzQ0Mzg1NH0.UeBADggLSIZFm0C_8rEn7bRXGgEQfarFLrhjW2reCo4"
+const USER_TOKEN = process.env.USER_TOKEN || "YOUR_USER_TOKEN"
 
 const api = axios.create({
     baseURL: API_BASE_URL,

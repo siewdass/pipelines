@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Logger } from '@nestjs/common'
+import { Controller, Post, Body, UseGuards, Req, Logger, NotFoundException } from '@nestjs/common'
 import { Request } from 'express'
 import { InquiryRequestDto, InquiryResponseDto } from './inquiry.dto'
 import { ProjectService } from '../project/project.service'
@@ -36,7 +36,7 @@ export class InquiryController {
 		const { projection, nested } = this.service.getProjection(output)
 
 		const doc = await col.findOne(filter ?? {}, { projection })
-		if (!doc) throw new Error('Document not found')
+		if (!doc) throw new NotFoundException('Document not found')
 
 		// For each nested key, call upload to populate associations (same approach as retrieve)
 		for (const key of Object.keys(nested)) {

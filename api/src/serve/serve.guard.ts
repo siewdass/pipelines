@@ -15,12 +15,9 @@ export class ServeGuard implements CanActivate {
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
 		const request = context.switchToHttp().getRequest<Request & { projectId?: string }>()
-		
-		const origin = request.headers.origin || request.headers.referer || request.headers.host || 'unknown-origin'
-		this.logger.log(`[SERVE GUARD] Request from origin: ${origin}`)
 
 		const requestedProjectToken = request.query['project-id'] as string
-		
+
 		if (!requestedProjectToken) {
 			this.logger.warn('Missing project-id query parameter')
 			throw new ForbiddenException('Missing project-id query parameter')
@@ -28,27 +25,43 @@ export class ServeGuard implements CanActivate {
 
 		let decodedProjectId: string
 		try {
-			const secret = process.env.ACCOUNT_JWT_SECRET || 'dev-account-secret'
-			const payload = jwt.verify(requestedProjectToken, secret) as { id?: string }
-			if (!payload.id) throw new Error('Missing ID in token payload')
-			decodedProjectId = payload.id
+			const secret = process.env.PROJECT_JWT_SECRET || 'dev-project-secret'
+			const payload = jwt.verify(requestedProjectToken, secret) as { id?: string; projectId?: string }
+			const projectIdFromToken = payload.id || payload.projectId
+			if (!projectIdFromToken) throw new Error('Missing project id in token payload')
+			decodedProjectId = projectIdFromToken
 		} catch {
-			this.logger.warn('[SERVE GUARD] Signature mismatch, falling back to decoding for development')
-			const payload = jwt.decode(requestedProjectToken) as { id?: string }
-			if (!payload?.id) throw new ForbiddenException('Invalid project token payload')
-			decodedProjectId = payload.id
+			this.logger.warn('[SERVE GUARD] Invalid or expired project token')
+			throw new ForbiddenException('Invalid or expired project token')
 		}
 
-		// Intentamos buscar el origin, pero no bloqueamos si no existe en desarrollo
-		const originDoc = await this.originModel.findOne({ url: origin, projectId: decodedProjectId, status: 'active' }).exec()
-		if (!originDoc) {
-			this.logger.warn(`[SERVE GUARD] Origin ${origin} not registered for project ${decodedProjectId}. Allowing anyway (DEV MODE).`)
+		// Enforce registered origins only for requests carrying an explicit browser origin.
+		// Requests without Origin/Referer (server-to-server clients) and opaque "null"
+		// origins (local file:// pages) are allowed but logged.
+		const rawOrigin = (request.headers.origin || request.headers.referer) as string | undefined
+		if (rawOrigin === 'null') {
+			this.logger.warn('[SERVE GUARD] Opaque origin (null) allowed for local development')
+		} else if (rawOrigin) {
+			let requestOrigin = rawOrigin
+			try {
+				requestOrigin = new URL(rawOrigin).origin
+			} catch {
+				// Keep the raw value when it is not a parseable URL
+			}
+
+			const originDoc = await this.originModel.findOne({ url: requestOrigin, projectId: decodedProjectId, status: 'active' }).exec()
+			if (!originDoc) {
+				this.logger.warn(`[SERVE GUARD] Origin ${requestOrigin} is not registered for project ${decodedProjectId}. Blocking.`)
+				throw new ForbiddenException(`Origin ${requestOrigin} is not allowed for this project`)
+			}
+		} else {
+			this.logger.warn('[SERVE GUARD] Request without Origin/Referer. Allowing non-browser client.')
 		}
 
 		// Inyectamos el ID encontrado al Request object para el controller
 		request.projectId = decodedProjectId
 		this.logger.log(`[SERVE GUARD] Request processed for Project ID: ${request.projectId}`)
-		
+
 		return true
 	}
 }

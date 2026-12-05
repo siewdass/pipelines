@@ -102,6 +102,7 @@ export class ServeController {
 				}
 
 				window.PIPELINES = "${token}";
+				window.PIPELINES_API = "${apiHost}";
 				load();
 			})();
 		`
@@ -111,7 +112,7 @@ export class ServeController {
 
 	@Get('runtime.js')
 	async serveRuntime(@Res() res: Response) {
-		const runtimePath = join(process.cwd(), '../runtime/dist/runtime.js')
+		const runtimePath = process.env.RUNTIME_BUILD_PATH || join(process.cwd(), '../runtime/dist/runtime.js')
 		
 		if (!existsSync(runtimePath)) {
 			throw new NotFoundException('Runtime engine build not found. Please run build in runtime directory.')

@@ -1,4 +1,5 @@
 import { useMutation as useMutationRQ } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { z } from 'zod';
 import { api, socket } from './';
 
@@ -47,13 +48,15 @@ export function useMutation<T = unknown>(config: MutationParams) {
 		mutationFn: (input: T) => api.post(`/mutation/${type}`, { source, input, options }).then(r => r.data),
 		onSuccess: (data: MutationResponse) => {
 			if (data.success) {
+				// Connect lazily if the stream is idle; emits are buffered until established
+				if (!socket.connected) socket.connect();
 				refreshKeys.forEach(source => {
-					socket.emit(`refresh:${source}`);
+					socket.emit('refresh', source);
 				});
 			}
 		},
 		onError: (err: any) => {
-			console.error(`Mutation ${type} error on ${source}:`, err.response?.data?.message || err.message);
+			toast.error(err?.response?.data?.message || err?.message || 'Mutation failed');
 		},
 	});
 

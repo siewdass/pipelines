@@ -2,9 +2,10 @@ import { Controller, Get, Query, UseGuards, Req, Logger } from '@nestjs/common'
 import type { Request } from 'express'
 import { DatabaseService } from './database.service'
 import { ProjectGuard } from '../project/project.guard'
+import { AccountAuthGuard } from '../authorization/account.guard'
 
 @Controller('database')
-@UseGuards(ProjectGuard)
+@UseGuards(ProjectGuard, AccountAuthGuard)
 export class DatabaseController {
 	private readonly logger = new Logger(DatabaseController.name)
 

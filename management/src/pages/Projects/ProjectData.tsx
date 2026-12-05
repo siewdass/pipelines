@@ -8,6 +8,7 @@ import {
   HiOutlineSquares2X2 
 } from "react-icons/hi2";
 import { useQuery } from "../../hooks/useFetch";
+import { useProjectToken } from "../../hooks/useProjectToken";
 import { DataGrid } from "../../components/tables/DataGrid";
 
 export default function ProjectData() {
@@ -15,10 +16,12 @@ export default function ProjectData() {
   const navigate = useNavigate();
 
   // Fetch documents and schema (associations)
+  const tokenReady = useProjectToken(id);
   const [result, loading] = useQuery<any>(
-    `docs-${tableId}`, 
-    `/database/fetch`, 
-    { collection: tableId }
+    `docs-${id}-${tableId}`,
+    `/database/fetch`,
+    { collection: tableId },
+    { enabled: tokenReady }
   );
 
   const docs = result?.docs || [];

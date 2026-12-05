@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { AssembleController } from './assemble.controller'
 import { AssembleService } from './assemble.service'
+import { AssembleOwnershipGuard } from './assemble.guard'
 import { ProjectModule } from '../project/project.module'
 import { MongooseModule } from '@nestjs/mongoose'
 import { AssembleConfig, AssembleConfigSchema } from './config.schema'
@@ -15,7 +16,7 @@ import { AssemblePrompt, AssemblePromptSchema } from './prompt.schema'
 		], 'default')
 	],
 	controllers: [ AssembleController ],
-	providers: [ AssembleService ],
+	providers: [ AssembleService, AssembleOwnershipGuard ],
 	exports: [ AssembleService ],
 })
 export class AssembleModule {}

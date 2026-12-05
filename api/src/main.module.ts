@@ -13,6 +13,7 @@ import { RealtimeModule } from './realtime/realtime.module'
 
 import { ConfigModule } from '@nestjs/config'
 import { UserModule } from './user/user.module'
+import { AccountModule } from './account/account.module'
 
 @Module({
 	imports: [
@@ -33,6 +34,7 @@ import { UserModule } from './user/user.module'
 		ServeModule,
 		RealtimeModule,
 		UserModule,
+		AccountModule,
 	],
 	providers: [],
 	exports: [],

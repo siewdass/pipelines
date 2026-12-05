@@ -94,6 +94,7 @@ export default function ProjectList() {
                   try {
                     const { data } = await api.get(`/project/${item._id}/token`);
                     localStorage.setItem('project-token', data.token);
+                    localStorage.setItem('project-id', item._id);
                   } catch (err) {
                     console.error("Could not retrieve project identity token", err);
                   }

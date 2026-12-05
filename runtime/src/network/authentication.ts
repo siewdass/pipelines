@@ -38,3 +38,17 @@ export const useAuthentication = create<AuthenticationState>((set) => ({
 		reconnect(null);
 	},
 }));
+
+// Restore the logged user after a page reload so permission checks keep working
+if (window.localStorage.getItem('token')) {
+	api.get('/authentication/me')
+		.then((response) => {
+			if (response.data?.success) {
+				useAuthentication.setState({ loggedUser: response.data.user });
+			}
+		})
+		.catch(() => {
+			window.localStorage.removeItem('token');
+			useAuthentication.setState({ isLogged: false });
+		});
+}

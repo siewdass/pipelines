@@ -62,5 +62,5 @@ export function useInquiry<T = unknown>(config: InquiryParams) {
 		return () => { socket.off(`refresh:${source}`, handler); };
 	}, [source]);
 
-	return [query.data, query.isLoading, query.refetch] as [InquiryResponse<T>, boolean, typeof query.refetch];
+	return [query.data, query.isLoading, query.data?.pagination] as [InquiryResponse<T>, boolean, InquiryResponse<T>['pagination']];
 }

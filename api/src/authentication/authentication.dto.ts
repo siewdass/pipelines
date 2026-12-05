@@ -31,7 +31,7 @@ export class LoginResponseDto {
 	success: boolean
 	message: string
 	token?: string
-	user?: { id?: string; email?: string; name?: string } | null
+	user?: { id?: string; email?: string; name?: string; permissions?: Record<string, { read: boolean; write: boolean }> } | null
 }
 
 export class RecoverRequestDto {

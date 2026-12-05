@@ -8,7 +8,7 @@ import { Role, RoleSchema } from '../user/role.schema'
 import { Permission, PermissionSchema } from '../user/permission.schema'
 import { Project } from './project.schema'
 import { Account, AccountSchema } from '../account/account.schema'
-import { CreateProjectDto, UpdateProjectStatusDto, AddOriginDto, SaveEmailSettingsDto } from './project.dto'
+import { CreateProjectDto, UpdateProjectDto, UpdateProjectStatusDto, AddOriginDto, SaveEmailSettingsDto } from './project.dto'
 import { AccountAuthGuard } from '../authorization/account.guard'
 import { Request } from 'express'
 import * as jwt from 'jsonwebtoken'
@@ -34,9 +34,9 @@ export class ProjectController {
 	async createProject(@Req() req: Request & { accountId: string }, @Body() body: CreateProjectDto) {
 		const { accountId } = req
 		const _id = uuidv4()
-		const secret = process.env.ACCOUNT_JWT_SECRET || 'dev-account-secret'
-		// Include project id in token for traceability
-		const token = jwt.sign({ projectId: _id, accountId }, secret)
+		const secret = process.env.PROJECT_JWT_SECRET || 'dev-project-secret'
+		// Sign with the dedicated project secret using a consistent payload shape
+		const token = jwt.sign({ id: _id, projectId: _id, accountId }, secret)
 
 		try {
 			this.logger.log(`Creating project: ${body.name}`)
@@ -135,9 +135,9 @@ export class ProjectController {
 	async regenerateToken(@Req() req: Request & { accountId: string }, @Param('id') id: string) {
 		const { accountId } = req
 		this.logger.log(`Regenerating token for project: ${id}`)
-		const secret = process.env.ACCOUNT_JWT_SECRET || 'dev-account-secret'
-		// Include project id in token for traceability
-		const token = jwt.sign({ id, accountId }, secret)
+		const secret = process.env.PROJECT_JWT_SECRET || 'dev-project-secret'
+		// Sign with the dedicated project secret using a consistent payload shape
+		const token = jwt.sign({ id, projectId: id, accountId }, secret)
 		const project = await this.projectModel.findOneAndUpdate(
 			{ _id: id, accountId },
 			{ $set: { token } },
@@ -145,6 +145,36 @@ export class ProjectController {
 		).lean().exec()
 		if (!project) throw new NotFoundException('project not found')
 		return { token, message: 'Token regenerated successfully' }
+	}
+
+	@Patch(':id')
+	async updateProject(@Req() req: Request & { accountId: string }, @Param('id') id: string, @Body() body: UpdateProjectDto) {
+		const { accountId } = req
+		const update: Record<string, string> = {}
+		if (body.name !== undefined) update.name = body.name
+		if (body.description !== undefined) update.description = body.description
+
+		const project = await this.projectModel.findOneAndUpdate(
+			{ _id: id, accountId },
+			{ $set: update },
+			{ new: true }
+		).lean().exec()
+		if (!project) throw new NotFoundException('project not found')
+		return { ...project, message: 'Project updated successfully' }
+	}
+
+	@Delete(':id')
+	async deleteProject(@Req() req: Request & { accountId: string }, @Param('id') id: string) {
+		const { accountId } = req
+		const project = await this.projectModel.findOne({ _id: id, accountId }).exec()
+		if (!project) throw new NotFoundException('project not found')
+
+		await this.originModel.deleteMany({ projectId: id })
+		await this.emailSettingModel.deleteMany({ projectId: id })
+		await this.projectService.dropProjectDatabase(id)
+		await this.projectModel.deleteOne({ _id: id, accountId })
+
+		return { ok: true, message: 'Project deleted successfully' }
 	}
 
 	@Patch(':id/status')

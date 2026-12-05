@@ -5,11 +5,12 @@ import { Role, RoleSchema } from './role.schema'
 import { Permission, PermissionSchema } from './permission.schema'
 import { CreateUserDto, UpdateUserDto } from './user.dto'
 import { ProjectGuard } from '../project/project.guard'
-import { UserAuthGuard } from '../authorization/user.guard'
+import { AccountAuthGuard } from '../authorization/account.guard'
+import * as bcrypt from 'bcrypt'
 import { Request } from 'express'
 
 @Controller('user')
-@UseGuards(ProjectGuard, UserAuthGuard)
+@UseGuards(ProjectGuard, AccountAuthGuard)
 export class UserController {
 	private readonly logger = new Logger(UserController.name)
 	constructor(private readonly projectService: ProjectService) {}
@@ -150,7 +151,13 @@ export class UserController {
 		this.logger.log(`Updating user: ${id}`)
 		const UserModel = await this.projectService.getProjectModel(projectId, UserSchema, User.name)
 		try {
-			const updated = await UserModel.findByIdAndUpdate(id, { $set: body }, { new: true }).select('-password').lean().exec()
+			const changes = { ...body }
+			if (changes.password) {
+				changes.password = await bcrypt.hash(changes.password, 10)
+			} else {
+				delete changes.password
+			}
+			const updated = await UserModel.findByIdAndUpdate(id, { $set: changes }, { new: true }).select('-password').lean().exec()
 			if (!updated) throw new HttpException('User not found', HttpStatus.NOT_FOUND)
 			return { success: true, user: updated }
 		} catch (err: unknown) {

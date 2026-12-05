@@ -28,10 +28,12 @@ export function FetchProvider({ children }: { children: React.ReactNode }) {
 export function useQuery<TData = any, TError = any>(
   key: string,
   url: string,
-  params?: any
+  params?: any,
+  options?: { enabled?: boolean }
 ) {
   const query = useQueryHook<TData, TError>({
     queryKey: params ? [key, url, params] : [key, url],
+    enabled: options?.enabled,
     queryFn: async () => {
       try {
         const { data } = await api.get(url, { params });

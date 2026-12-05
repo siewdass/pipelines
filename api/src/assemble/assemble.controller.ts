@@ -1,7 +1,10 @@
-import { Controller, Post, Body, Logger, HttpException, HttpStatus, Get, Param } from '@nestjs/common'
+import { Controller, Post, Body, Logger, HttpException, HttpStatus, Get, Param, UseGuards } from '@nestjs/common'
 import { AssembleService } from './assemble.service'
+import { AccountAuthGuard } from '../authorization/account.guard'
+import { AssembleOwnershipGuard } from './assemble.guard'
 
 @Controller('assemble')
+@UseGuards(AccountAuthGuard, AssembleOwnershipGuard)
 export class AssembleController {
 	private readonly logger = new Logger(AssembleController.name)
 

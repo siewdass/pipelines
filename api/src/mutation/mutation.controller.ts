@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Logger } from '@nestjs/common'
+import { Controller, Post, Body, UseGuards, Req, Logger, BadRequestException } from '@nestjs/common'
 import { Request } from 'express'
 import { v4 as uuidv4 } from 'uuid'
 import { ProjectService } from '../project/project.service'
@@ -59,11 +59,6 @@ export class MutationController {
 				
 				const collection = db.collection(source)
 
-				if (settings.uniques) {
-					this.logger.log(`Checking uniques: ${settings.uniques.join(', ')}`)
-					await this.mutateService.uniques(collection, docs, settings.uniques, s)
-				}
-
 				for (const doc of docs) {
 					if (!doc || typeof doc !== 'object') {
 						this.logger.warn('Invalid doc skipped:', doc)
@@ -102,6 +97,14 @@ export class MutationController {
 					)
 					this.logger.log(`Result for ${doc._id}: matched=${res.matchedCount}, upserted=${res.upsertedCount}`)
 				}
+				// Unique checks run after ID resolution so updating a document with its
+				// own unique value does not collide against itself
+				if (settings.uniques) {
+					this.logger.log(`Checking uniques: ${settings.uniques.join(', ')}`)
+					const ownIds = docs.filter(d => d && d._id).map(d => d._id)
+					await this.mutateService.uniques(collection, docs, settings.uniques, s, ownIds)
+				}
+
 				return { success: true, message: 'Upsert operation completed successfully.', docs }
 			}
 
@@ -122,7 +125,7 @@ export class MutationController {
 			}
 		} catch (error: any) {
 			this.logger.error(`[MUTATION ERROR] ${error.message}`)
-			return { success: false, message: typeof error === 'string' ? error : (error instanceof Error ? error.message : String(error)) }
+			throw new BadRequestException(error instanceof Error ? error.message : String(error))
 		}
 	}
 
@@ -178,7 +181,7 @@ export class MutationController {
 				return await execute()
 			}
 		} catch (error: any) {
-			return { success: false, message: typeof error === 'string' ? error : (error instanceof Error ? error.message : String(error)) }
+			throw new BadRequestException(error instanceof Error ? error.message : String(error))
 		}
 	}
 }

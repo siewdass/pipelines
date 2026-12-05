@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install & typecheck API
+        run: |
+          pnpm --dir api install --frozen-lockfile
+          pnpm --dir api run typecheck
+
+      - name: Install & typecheck Management
+        run: |
+          pnpm --dir management install --frozen-lockfile
+          pnpm --dir management exec tsc --noEmit
+
+      - name: Install & build Runtime
+        run: |
+          pnpm --dir runtime install --frozen-lockfile
+          pnpm --dir runtime run build

@@ -1,10 +1,10 @@
 const { Main } = window;
 const { useAuthentication, useInquiry, useMutation, useSubscription, usePublish } = window.Network;
 const { useTheme } = window.Interface.Theme;
-const { useToast } = window.Interface.Notification;
+const { useToast } = window.Interface;
 const { useForm } = window.Interface.Form;
 const { useRouter, useRoutes } = window.View.Router;
-const { FaArrowLeft, FaSun, FaMoon, FaUsers, FaDiagramProject, FaCheckCircle, FaTriangleExclamation, FaBolt } = window.Interface.Icons;
+const { FaArrowLeft, FaSun, FaMoon, FaUsers, FaDiagramProject, FaCheckCircle, FaTriangleExclamation, FaBolt } = window.Assets.Icons;
 
 /**
  * App: Definición centralizada de rutas usando useRoutes.

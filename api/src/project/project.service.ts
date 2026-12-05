@@ -46,4 +46,10 @@ export class ProjectService {
 		return connection.model(modelName, schema)
 	}
 
+	async dropProjectDatabase(projectId: string): Promise<void> {
+		const { connection } = await this.getProjectContext(projectId)
+		await connection.dropDatabase()
+		this.logger.log(`[PROJECT SERVICE] Dropped database for project: ${projectId}`)
+	}
+
 }

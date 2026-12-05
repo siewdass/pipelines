@@ -33,10 +33,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 		private readonly projectService: ProjectService
 	) {}
 
-	private readonly protectedSources = [ 'user', 'users', 'role', 'roles', 'permission', 'permissions' ]
+	private readonly protectedSources = [ 'user', 'users', 'role', 'roles', 'permission', 'permissions', 'schemas', 'configs', 'prompts' ]
 
 	// JWT Secrets from environment
-	private readonly accountSecret = process.env.ACCOUNT_JWT_SECRET || 'dev-account-secret'
+	private readonly projectSecret = process.env.PROJECT_JWT_SECRET || 'dev-project-secret'
 	private readonly userSecret = process.env.USER_JWT_SECRET || 'dev-user-secret'
 
 	/**
@@ -56,13 +56,14 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 			// 1. Validate mandatory Project Token
 			let projectId: string
 			try {
-				const projectPayload = jwt.verify(projectToken, this.accountSecret) as { id: string }
-				projectId = projectPayload.id
+				const projectPayload = jwt.verify(projectToken, this.projectSecret) as { id?: string; projectId?: string }
+				const projectIdFromToken = projectPayload.id || projectPayload.projectId
+				if (!projectIdFromToken) throw new Error('Missing project id in token payload')
+				projectId = projectIdFromToken
 			} catch {
-				this.logger.warn('[REALTIME] Signature mismatch, falling back to decoding for development')
-				const decoded = jwt.decode(projectToken) as { id?: string }
-				if (!decoded?.id) throw new Error('Invalid project token payload')
-				projectId = decoded.id
+				this.logger.warn('[REALTIME] Invalid or expired project token. Disconnecting.')
+				client.disconnect()
+				return
 			}
 
 			// Store metadata in socket
@@ -108,7 +109,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 		@ConnectedSocket() client: Socket,
 		@MessageBody() data: { channel: string; source?: string }
 	) {
-		const { channel, source } = data
+		const { channel, source } = data ?? ({} as { channel: string; source?: string })
+		if (typeof channel !== 'string' || !channel) return
+		if (source !== undefined && (typeof source !== 'string' || !source)) return
 		if (source && this.protectedSources.includes(source.toLowerCase())) {
 			this.logger.warn(`Client ${client.id} blocked from subscribing to protected source: ${source}`)
 			return
@@ -143,7 +146,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 		@ConnectedSocket() client: Socket,
 		@MessageBody() data: { channel: string; source?: string }
 	) {
-		const { channel, source } = data
+		const { channel, source } = data ?? ({} as { channel: string; source?: string })
+		if (typeof channel !== 'string' || !channel) return
+		if (source !== undefined && (typeof source !== 'string' || !source)) return
 		const roomName = this.realtimeService.buildRoomName(source, channel)
 		client.leave(roomName)
 		this.logger.log(`Client ${client.id} unsubscribed from ${roomName}`)
@@ -158,8 +163,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 		@ConnectedSocket() client: Socket,
 		@MessageBody() payload: { channel: string; input: any; source?: string }
 	) {
-		const { channel, input, source } = payload
-		
+		const { channel, input, source } = payload ?? ({} as { channel: string; input: any; source?: string })
+
+		if (typeof channel !== 'string' || !channel) return
+		if (source !== undefined && (typeof source !== 'string' || !source)) return
+		if (!input || typeof input !== 'object' || Array.isArray(input)) return
+
 		if (source && this.protectedSources.includes(source.toLowerCase())) {
 			this.logger.warn(`Client ${client.id} blocked from publishing to protected source: ${source}`)
 			return
@@ -194,6 +203,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 	 */
 	@SubscribeMessage('refresh')
 	handleRefresh(@ConnectedSocket() client: Socket, @MessageBody() source: string) {
+		if (typeof source !== 'string' || !source) return
 		const projectId = client.data.projectId
 		this.server.to(`project:${projectId}`).emit(`refresh:${source}`)
 		this.logger.log(`Project-wide refresh signal for source: ${source}`)

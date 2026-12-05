@@ -3,7 +3,7 @@ import { ProjectService } from '../project/project.service'
 
 @Injectable()
 export class SourceGuard implements CanActivate {
-	private readonly protectedSources = [ 'user', 'users', 'role', 'roles', 'permission', 'permissions' ]
+	private readonly protectedSources = [ 'user', 'users', 'role', 'roles', 'permission', 'permissions', 'schemas', 'configs', 'prompts' ]
 	private readonly logger = new Logger(SourceGuard.name)
 
 	constructor(private readonly projectService: ProjectService) {}

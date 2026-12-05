@@ -9,6 +9,7 @@ import {
   HiOutlineBolt 
 } from "react-icons/hi2";
 import { useQuery } from "../../hooks/useFetch";
+import { useProjectToken } from "../../hooks/useProjectToken";
 import ComponentCard from "../../components/common/ComponentCard";
 
 export default function ProjectTables() {
@@ -16,8 +17,9 @@ export default function ProjectTables() {
   const navigate = useNavigate();
   
   // Fetch project details
+  const tokenReady = useProjectToken(id);
   const [project, projectLoading] = useQuery<any>(`project-${id}`, `/project/${id}`);
-  const [tablesData, tablesLoading] = useQuery<any>(`tables-${id}`, `/database/tables`);
+  const [tablesData, tablesLoading] = useQuery<any>(`tables-${id}`, `/database/tables`, undefined, { enabled: tokenReady });
 
   const loading = projectLoading || tablesLoading;
 

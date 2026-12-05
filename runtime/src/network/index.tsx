@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 // --- Global Constants ---
-
-const BASE_URL = 'http://localhost:8000';
+// The served loader injects window.PIPELINES_API; local previews fall back to localhost.
+const BASE_URL = ((window as any).PIPELINES_API as string | undefined) || 'http://localhost:8000';
 
 /**
  * 1. Axios Instance
@@ -17,12 +17,17 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-	const pipelines = (window as any).PIPELINES;
-	const token = pipelines || localStorage.getItem('token');
-	
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
-		config.headers['x-project-id'] = token;
+	const projectToken = (window as any).PIPELINES;
+	const userToken = localStorage.getItem('token');
+
+	if (projectToken) {
+		// Project identity for ProjectGuard and the authentication controller
+		config.headers['x-project-id'] = projectToken;
+		config.headers['project-id'] = projectToken;
+	}
+	if (userToken) {
+		// User identity for UserAuthGuard and SourceGuard
+		config.headers.Authorization = `Bearer ${userToken}`;
 	}
 	return config;
 }, (error) => Promise.reject(error));
@@ -45,7 +50,7 @@ export const socket: Socket = io(BASE_URL, {
 	reconnection: true,
 	reconnectionDelay: 1000,
 	reconnectionAttempts: 10,
-	transports: [ 'polling' ],
+	transports: [ 'polling', 'websocket' ],
 	forceNew: true, // Siempre inicia una sesión fresca
 	closeOnBeforeunload: true, // Avisa al servidor al cerrar/recargar
 	multiplex: false, // No compartir conexión entre instancias

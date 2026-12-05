@@ -9,7 +9,7 @@ export class InquiryService {
 		this.logger.log(`[INQUIRY] Starting upload for ${source}. ${`ParentId: ${doc._id || doc.id}`}`)
 		for (const [ key, value ] of Object.entries(nestedProjection)) {
 			if (!this.isRecord(value)) continue
-			
+
 			this.logger.log(`[INQUIRY] Processing nested key: ${key}`)
 			// Initialize the field in the document if it's missing (needed for expansion)
 			if (doc[key] === undefined) {
@@ -20,7 +20,7 @@ export class InquiryService {
 			const childCol = db.collection(key)
 			const { projection: childProj, nested: childNested } = this.getProjection(value as Doc)
 			const { filter, sort, limit, list } = this.getOptions(options, key)
-			
+
 			if (list) {
 				if (list.bridge && typeof list.bridge === 'string') {
 					const parentId = doc._id || doc.id
@@ -120,24 +120,7 @@ export class InquiryService {
 		if (!params) return out
 
 		if (!key) {
-			if (params.filter) {
-				for (const [ fKey, fVal ] of Object.entries(params.filter)) {
-					if (fKey.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
-					if (typeof fVal === 'object' && fVal !== null && !Array.isArray(fVal)) {
-						for (const k of Object.keys(fVal)) {
-							if (k.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
-						}
-					}
-					
-					if (typeof fVal === 'string' && fVal.includes('*')) {
-						out.filter[fKey] = new RegExp('^' + this.escapeRegExp(fVal).replace(/\\\*/g, '.*') + '$', 'i')
-					} else if (Array.isArray(fVal)) {
-						out.filter[fKey] = { $in: fVal }
-					} else {
-						out.filter[fKey] = fVal
-					}
-				}
-			}
+			if (params.filter) out.filter = this.buildFilter(params.filter)
 			if (params.sort) out.sort = params.sort
 			if (params.pagination) {
 				out.pagination = {
@@ -153,24 +136,7 @@ export class InquiryService {
 		if (!params[key]) return out
 		const options = params[key]
 
-		if (options.filter) {
-			for (const [ fKey, fVal ] of Object.entries(options.filter)) {
-				if (fKey.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
-				if (typeof fVal === 'object' && fVal !== null && !Array.isArray(fVal)) {
-					for (const k of Object.keys(fVal)) {
-						if (k.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
-					}
-				}
-				
-				if (typeof fVal === 'string' && fVal.includes('*')) {
-					out.filter[fKey] = new RegExp('^' + this.escapeRegExp(fVal).replace(/\\\*/g, '.*') + '$', 'i')
-				} else if (Array.isArray(fVal)) {
-					out.filter[fKey] = { $in: fVal }
-				} else {
-					out.filter[fKey] = fVal
-				}
-			}
-		}
+		if (options.filter) out.filter = this.buildFilter(options.filter)
 		if (options.sort) out.sort = options.sort
 		if (options.limit) out.limit = options.limit
 		if (options.list) {
@@ -180,6 +146,69 @@ export class InquiryService {
 			}
 		}
 		return out
+	}
+
+	/**
+	 * Builds a Mongo filter from semantic operators (equal, phrase, range, contains),
+	 * wildcard strings and value arrays. MongoDB operators are strictly rejected.
+	 */
+	private buildFilter(filter: Record<string, unknown>): Record<string, unknown> {
+		const out: Record<string, unknown> = {}
+		for (const [ fKey, fVal ] of Object.entries(filter ?? {})) {
+			if (fKey.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
+
+			if (this.isRecord(fVal)) {
+				const keys = Object.keys(fVal)
+				for (const k of keys) {
+					if (k.startsWith('$')) throw new Error('MongoDB operators are strictly prohibited in queries.')
+				}
+
+				if (keys.length === 1) {
+					const op = keys[0]
+					const value = fVal[op]
+					if (op === 'equal') {
+						out[fKey] = value
+						continue
+					}
+					if (op === 'phrase') {
+						out[fKey] = new RegExp(this.escapeRegExp(String(value)), 'i')
+						continue
+					}
+					if (op === 'contains') {
+						if (Array.isArray(value)) {
+							out[fKey] = { $in: value }
+						} else {
+							out[fKey] = new RegExp(this.escapeRegExp(String(value)), 'i')
+						}
+						continue
+					}
+					if (op === 'range' && this.isRecord(value)) {
+						const range: Record<string, unknown> = {}
+						if (value.min !== undefined && value.min !== null) range.$gte = this.coerceRange(value.min)
+						if (value.max !== undefined && value.max !== null) range.$lte = this.coerceRange(value.max)
+						if (Object.keys(range).length > 0) out[fKey] = range
+						continue
+					}
+				}
+
+				// Unknown object shape: keep it as a plain equality value (backward compatible)
+				out[fKey] = fVal
+			} else if (typeof fVal === 'string' && fVal.includes('*')) {
+				out[fKey] = new RegExp('^' + this.escapeRegExp(fVal).replace(/\\\*/g, '.*') + '$', 'i')
+			} else if (Array.isArray(fVal)) {
+				out[fKey] = { $in: fVal }
+			} else {
+				out[fKey] = fVal
+			}
+		}
+		return out
+	}
+
+	// Dates arrive as ISO strings through the API; cast them so range filters compare correctly
+	private coerceRange(value: unknown): unknown {
+		if (typeof value === 'number') return value
+		if (typeof value === 'string' && value.trim() !== '' && !/^-?\d+(\.\d+)?$/.test(value.trim()) && !Number.isNaN(Date.parse(value))) return new Date(value)
+		return value
 	}
 
 	private isRecord(x: unknown): x is Record<string, unknown> {

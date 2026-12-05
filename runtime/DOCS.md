@@ -23,9 +23,7 @@ Configuración mínima obligatoria para el funcionamiento de la **Base de Datos*
 
     <script type="text/babel">
         // ⚠️ CONFIGURACIÓN OBLIGATORIA
-        window.PIPELINES = {
-            TOKEN: "TU_TOKEN_X_PROJECT_ID" // JWT que identifica al proyecto
-        };
+        window.PIPELINES = "TU_TOKEN_X_PROJECT_ID"; // JWT que identifica al proyecto
 
         const { Main } = window;
         const { useAuthentication } = Network;
@@ -146,8 +144,8 @@ const { theme, toggleTheme } = Interface.Theme.useTheme();
 
 ### 🧱 Componentes Extra
 - **Barra Lateral**: `window.Interface.Sidebar`
-- **Iconos**: `window.Interface.Icons` (FontAwesome 6)
-- **Notificaciones**: `window.Interface.Notification` (Toasts)
+- **Iconos**: `window.Assets.Icons` (FontAwesome 6)
+- **Notificaciones**: `window.Interface.useToast` (Toasts)
 - **Modales/Dialogos**: `window.Interface.Dialog`
 - **Tablas**: `window.Interface.Table`
 - **Pestañas**: `window.Interface.Tabs`

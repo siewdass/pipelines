@@ -5,14 +5,24 @@ import { v4 as uuidv4 } from 'uuid'
 @Injectable()
 export class MutationService {
 
-	async uniques(collection: any, docs: any[], uniques: string[], session: any): Promise<void> {
+	async uniques(collection: any, docs: any[], uniques: string[], session: any, excludeIds: string[] = []): Promise<void> {
 		for (const field of uniques) {
 			const values = docs
 				.filter((d: any) => d && d[field] !== undefined)
 				.map((d: any) => d[field])
 				
 			if (values.length > 0) {
-				const query = { [ field ]: { $in: values } }
+				// Reject duplicate values within the same input batch
+				const seen = new Set<string>()
+				for (const value of values) {
+					const key = String(value)
+					if (seen.has(key)) throw new Error(`Duplicate value '${key}' for unique field '${field}' within the input`)
+					seen.add(key)
+				}
+
+				const query: any = { [ field ]: { $in: values } }
+				const ownIds = excludeIds.filter(Boolean)
+				if (ownIds.length > 0) query._id = { $nin: ownIds }
 				const existingDocs = await collection.find(query, { session }).toArray()
 				if (existingDocs.length > 0) {
 					const conflicts = existingDocs.map((e: any) => e[field]).join(', ')
