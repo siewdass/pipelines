@@ -66,7 +66,7 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 
 ## 🧹 Fase 3: Limpieza, documentación y calidad
 
-- [x] **Eliminar la plantilla TailAdmin del panel**: Dashboard de e-commerce, menú con Charts, UI Elements, Basic Tables y páginas de demostración (`management/src/pages/Dashboard/Home.tsx`, `layout/AppSidebar.tsx`, `App.tsx`).
+- [x] **Eliminar la plantilla TailAdmin del panel**: Dashboard de e-commerce, menú con Charts, UI Elements, Basic Tables y páginas de demostración (`management/src/pages/Dashboard/Home.tsx`, `layout/AppSidebar.tsx`, `App.tsx`, y archivos huérfanos en `pages/UiElements`, `pages/Charts`, `pages/Tables`, `Blank.tsx`).
 - [x] **Actualizar README**: describe rutas que no existen (`/client/*`, `/management/*`, `/database/create`) y variables de entorno incorrectas (`JWT_SECRET`, `BCRYPT_ROUNDS`); las reales son `MONGO_URI`, `PORT`, `USER_JWT_SECRET`, `ACCOUNT_JWT_SECRET`, `GEMINI_API_KEY`.
 - [x] **Actualizar `runtime/DOCS.md`**: `window.PIPELINES` es un string (no `{ TOKEN }`), `Interface.Notification` es `useToast` y los iconos están en `window.Assets.Icons`.
 - [x] **Actualizar el demo `runtime/index.jsx`**: usa `window.Interface.Notification` y `window.Interface.Icons`, que ya no existen (`runtime/src/index.ts:55`).
@@ -93,7 +93,8 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 - [ ] Variables de entorno robustas para Desarrollo, Staging y Producción.
 - [x] Crear Dockerfiles para la API, la App y el runtime (opcional, recomendado).
 - [x] Configurar `docker-compose.yml` para MongoDB y servicios locales.
-- [ ] Linter y formateador (ESLint/Prettier) como pre-commit hooks (Husky).
+- [x] **Errores `TS2686` en `runtime/src/components/form/`**: corregidos los imports de `React` para que `pnpm --dir runtime run type-check` pase con 0 errores.
+- [x] **Migrar a Biome** (`biome.json` en la raíz, reemplazando ESLint/Prettier/Husky).
 - [x] CI/CD: GitHub Actions (o GitLab CI) para pruebas en cada PR.
 - [ ] Añadir pruebas unitarias (Jest) para controladores y servicios.
 - [ ] Añadir pruebas E2E para flujos críticos (Login → Mutación → Consulta).

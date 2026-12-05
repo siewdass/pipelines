@@ -30,7 +30,8 @@ jobs:
           pnpm --dir management install --frozen-lockfile
           pnpm --dir management exec tsc --noEmit
 
-      - name: Install & build Runtime
+      - name: Install, typecheck & build Runtime
         run: |
           pnpm --dir runtime install --frozen-lockfile
+          pnpm --dir runtime run type-check
           pnpm --dir runtime run build

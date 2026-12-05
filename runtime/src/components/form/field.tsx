@@ -1,3 +1,4 @@
+import React from 'react';
 import { withJsonFormsControlProps } from '@jsonforms/react';
 import { useState } from 'react';
 import { Base } from './base';

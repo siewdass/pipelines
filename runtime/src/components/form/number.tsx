@@ -1,3 +1,4 @@
+import React from 'react';
 import { withJsonFormsControlProps } from '@jsonforms/react';
 import { Base } from './base';
 import { HiMiniChevronUp as MiniChevronUpIcon, HiMiniChevronDown as MiniChevronDownIcon } from 'react-icons/hi2';

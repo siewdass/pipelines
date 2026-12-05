@@ -20,6 +20,7 @@ const formatError = (err: string) => {
   return err; // Fallback
 };
 
+import React from 'react';
 import { useValidation } from './Form';
 
 export function Base({ label, errors, path, hasValue, children }: BaseProps) {
