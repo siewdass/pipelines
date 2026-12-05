@@ -4,11 +4,12 @@ import { ValidationPipe, ConsoleLogger } from '@nestjs/common'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 
 async function bootstrap() {
+	const isProd = process.env.NODE_ENV === 'production'
 	const logger = new ConsoleLogger({
 		prefix: 'PIPELINES',
-		colors: true,
+		colors: !isProd,
+		json: isProd,
 	})
-	const isProd = process.env.NODE_ENV === 'production'
 	if (!process.env.USER_JWT_SECRET || !process.env.ACCOUNT_JWT_SECRET || !process.env.PROJECT_JWT_SECRET) {
 		if (isProd) {
 			throw new Error('Missing required JWT secrets (USER_JWT_SECRET, ACCOUNT_JWT_SECRET, PROJECT_JWT_SECRET) in production')

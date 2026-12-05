@@ -99,8 +99,8 @@ Operaciones CRUD para usuarios, roles y permisos.
 - `POST /user/roles/permissions`: Crea un nuevo permiso.
 
 ### Configuración
-- Base de datos: MongoDB en `mongodb://localhost:27017/default`.
-- Variables de entorno: `JWT_SECRET`, `BCRYPT_ROUNDS`.
+- Base de datos: MongoDB en `mongodb://localhost:27017/default` (se requiere **Replica Set** para transacciones atómicas en mutaciones anidadas; en modo standalone las mutaciones se ejecutan sin transacción).
+- Variables de entorno: `MONGO_URI`, `PORT`, `USER_JWT_SECRET`, `ACCOUNT_JWT_SECRET`, `PROJECT_JWT_SECRET`, `GEMINI_API_KEY`.
 
 ## App
 La aplicación frontend está construida con Vite y proporciona la interfaz de usuario para interactuar con la API.

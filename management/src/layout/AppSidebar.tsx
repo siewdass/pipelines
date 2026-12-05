@@ -3,14 +3,9 @@ import { Link, useLocation } from "react-router";
 
 // Assume these icons are imported from an icon library
 import {
-  HiOutlineCubeTransparent,
   HiChevronDown,
-  HiOutlineSquares2X2,
   HiOutlineEllipsisHorizontal,
   HiOutlineFolder,
-  HiOutlineDocumentText,
-  HiOutlineChartPie,
-  HiOutlineTableCells,
 } from "react-icons/hi2";
 import { useSidebar } from "../context/SidebarContext";
 import SidebarWidget from "./SidebarWidget";
@@ -24,52 +19,13 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    icon: <HiOutlineSquares2X2 />,
-    name: "Dashboard",
-    subItems: [{ name: "Ecommerce", path: "/dashboard"}],
-  },
-  {
     name: "Projects",
     icon: <HiOutlineFolder />,
     path: "/projects",
   },
-  {
-    name: "Tables",
-    icon: <HiOutlineTableCells />,
-    subItems: [{ name: "Basic Tables", path: "/basic-tables"}],
-  },
-  {
-    name: "Pages",
-    icon: <HiOutlineDocumentText />,
-    subItems: [
-      { name: "Blank Page", path: "/blank" },
-      { name: "404 Error", path: "/error-404" },
-    ],
-  },
 ];
 
-const othersItems: NavItem[] = [
-  {
-    icon: <HiOutlineChartPie />,
-    name: "Charts",
-    subItems: [
-      { name: "Line Chart", path: "/line-chart", pro: false },
-      { name: "Bar Chart", path: "/bar-chart", pro: false },
-    ],
-  },
-  {
-    icon: <HiOutlineCubeTransparent />,
-    name: "UI Elements",
-    subItems: [
-      { name: "Alerts", path: "/alerts", pro: false },
-      { name: "Avatar", path: "/avatars", pro: false },
-      { name: "Badge", path: "/badge", pro: false },
-      { name: "Buttons", path: "/buttons", pro: false },
-      { name: "Images", path: "/images", pro: false },
-      { name: "Videos", path: "/videos", pro: false },
-    ],
-  }
-];
+const othersItems: NavItem[] = [];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();

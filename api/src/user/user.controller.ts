@@ -118,9 +118,20 @@ export class UserController {
 		try {
 			const exists = await UserModel.findOne({ email: body.email }).select('_id').lean().exec()
 			if (exists) throw new HttpException('User already exists', HttpStatus.CONFLICT)
-			const created = new UserModel({ email: body.email, name: body.name, firstLogin: true })
+			const rawPassword = body.password || Math.random().toString(36).slice(-10)
+			const created = new UserModel({
+				email: body.email,
+				name: body.name,
+				password: rawPassword,
+				roles: body.roles || [],
+				firstLogin: !body.password,
+			})
 			await created.save()
-			return { success: true, id: created._id }
+			return {
+				success: true,
+				id: created._id,
+				...(body.password ? {} : { temporaryPassword: rawPassword }),
+			}
 		} catch (err: unknown) {
 			const message = err instanceof Error ? err.message : String(err ?? 'Unknown')
 			throw new HttpException(message, HttpStatus.BAD_REQUEST)

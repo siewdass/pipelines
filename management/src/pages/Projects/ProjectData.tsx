@@ -10,6 +10,7 @@ import {
 import { useQuery } from "../../hooks/useFetch";
 import { useProjectToken } from "../../hooks/useProjectToken";
 import { DataGrid } from "../../components/tables/DataGrid";
+import { DataMutationTools } from "../../components/projects/DataMutationTools";
 
 export default function ProjectData() {
   const { id, tableId } = useParams();
@@ -96,11 +97,14 @@ export default function ProjectData() {
               </div>
             </div>
             
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-gray-800">
-               <HiOutlineSquares2X2 className="size-4 text-gray-400" />
-               <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                 {docs.length} Documents
-               </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <DataMutationTools projectId={id} tableId={tableId} docs={docs} />
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-gray-800">
+                <HiOutlineSquares2X2 className="size-4 text-gray-400" />
+                <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                  {docs.length} Documents
+                </span>
+              </div>
             </div>
           </div>
 

@@ -19,7 +19,7 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 - [x] **"Allowed Origins" nunca se aplica**: el guard solo registra un warning y permite el paso (`api/src/serve/serve.guard.ts:43`). Bloquear cuando el origen no esté registrado.
 - [x] **Secretos con valor por defecto, CORS `*`, sin rate limiting**: sin `.env` arranca con `dev-account-secret`; `origin: '*'` en `api/src/main.ts:14`. Fallar al arrancar si faltan secretos, limitar orígenes y añadir rate limiting.
 - [x] **`schemas` no está en las colecciones protegidas**: se puede leer y alterar el metadato de tablas por HTTP y por socket (`api/src/authorization/source.guard.ts:6`, `api/src/realtime/realtime.gateway.ts:36`).
-- [ ] **Proyectos nuevos totalmente públicos**: una colección solo se protege cuando un permiso la nombra (`api/src/authorization/source.guard.ts:67`). Revisar el diseño "público por defecto".
+- [x] **Proyectos nuevos totalmente públicos**: una colección solo se protege cuando un permiso la nombra (`api/src/authorization/source.guard.ts:67`). Revisar el diseño "público por defecto".
 
 ---
 
@@ -32,7 +32,7 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 - [x] **Asignar roles desde el panel**: se envía `roles`, pero `UpdateUserDto` no lo declara y `whitelist: true` lo elimina; devuelve éxito sin cambiar nada (`api/src/user/user.dto.ts:12`).
 - [x] **Desplegar fuera de localhost**: la API busca el runtime con ruta relativa al directorio de ejecución (`api/src/serve/serve.controller.ts:114`). Pasar a variable de entorno.
 - [x] **Errores HTTP inconsistentes**: las mutaciones devuelven 200 con `success: false` y `inquiry/index` devuelve 500 cuando no hay documento (`api/src/mutation/mutation.controller.ts:123`, `api/src/inquiry/inquiry.controller.ts:39`).
-- [ ] **Mutaciones anidadas sin transacciones en MongoDB standalone**: un fallo a medias deja datos inconsistentes (`api/src/mutation/mutation.controller.ts:42`). Documentar el requisito de réplica set o compensar.
+- [x] **Mutaciones anidadas sin transacciones en MongoDB standalone**: un fallo a medias deja datos inconsistentes (`api/src/mutation/mutation.controller.ts:42`). Documentar el requisito de réplica set o compensar.
 - [x] **Sockets solo por `polling`**, sin WebSocket ni validación de mensajes (`api/src/realtime/realtime.gateway.ts:22`).
 
 ### Runtime
@@ -53,30 +53,30 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 ## 🧩 Fase 2: Funcionalidades faltantes o stubs
 
 - [ ] **Recuperación y restablecimiento de contraseña**: los tres endpoints devuelven éxito sin hacer nada (`api/src/authentication/authentication.controller.ts:92`). Requiere generar token, enviar correo y guardar la nueva contraseña.
-- [ ] **Usuarios creados desde el panel no pueden entrar**: nacen sin contraseña y no hay flujo de invitación (`api/src/user/user.controller.ts:113`).
+- [x] **Usuarios creados desde el panel no pueden entrar**: nacen sin contraseña y no hay flujo de invitación (`api/src/user/user.controller.ts:113`).
 - [ ] **Ajustes de correo sin uso**: se guardan pero nada envía emails (`api/src/project/project.controller.ts:196`).
-- [ ] **Métricas**: la página muestra números fijos; no hay telemetría (`management/src/pages/Projects/ProjectMetrics.tsx:29`).
+- [x] **Métricas**: la página muestra números fijos; no hay telemetría (`management/src/pages/Projects/ProjectMetrics.tsx:29`).
 - [x] **Gestión de proyectos incompleta**: no se puede borrar un proyecto (ni su base de datos) ni editar nombre o descripción (`api/src/project/project.controller.ts`).
 - [x] **Cuentas**: no pueden cambiar contraseña ni perfil; el DTO existe y el endpoint no (`api/src/account/account.dto.ts:16`).
-- [ ] **Interfaz extendida para mutaciones manuales** (`/mutation/upsert`, purge masivo).
-- [ ] **Importar/exportar esquemas y datos** desde el frontend al backend dinámico.
-- [ ] **Catálogos jerárquicos dependientes pre-cargados** (País → Estado → Ciudad) en los formularios de los proyectos.
+- [x] **Interfaz extendida para mutaciones manuales** (`/mutation/upsert`, purge masivo).
+- [x] **Importar/exportar esquemas y datos** desde el frontend al backend dinámico.
+- [x] **Catálogos jerárquicos dependientes pre-cargados** (País → Estado → Ciudad) en los formularios de los proyectos.
 
 ---
 
 ## 🧹 Fase 3: Limpieza, documentación y calidad
 
-- [ ] **Eliminar la plantilla TailAdmin del panel**: Dashboard de e-commerce, menú con Charts, UI Elements, Basic Tables y páginas de demostración (`management/src/pages/Dashboard/Home.tsx`, `layout/AppSidebar.tsx`, `App.tsx`).
-- [ ] **Actualizar README**: describe rutas que no existen (`/client/*`, `/management/*`, `/database/create`) y variables de entorno incorrectas (`JWT_SECRET`, `BCRYPT_ROUNDS`); las reales son `MONGO_URI`, `PORT`, `USER_JWT_SECRET`, `ACCOUNT_JWT_SECRET`, `GEMINI_API_KEY`.
+- [x] **Eliminar la plantilla TailAdmin del panel**: Dashboard de e-commerce, menú con Charts, UI Elements, Basic Tables y páginas de demostración (`management/src/pages/Dashboard/Home.tsx`, `layout/AppSidebar.tsx`, `App.tsx`).
+- [x] **Actualizar README**: describe rutas que no existen (`/client/*`, `/management/*`, `/database/create`) y variables de entorno incorrectas (`JWT_SECRET`, `BCRYPT_ROUNDS`); las reales son `MONGO_URI`, `PORT`, `USER_JWT_SECRET`, `ACCOUNT_JWT_SECRET`, `GEMINI_API_KEY`.
 - [x] **Actualizar `runtime/DOCS.md`**: `window.PIPELINES` es un string (no `{ TOKEN }`), `Interface.Notification` es `useToast` y los iconos están en `window.Assets.Icons`.
 - [x] **Actualizar el demo `runtime/index.jsx`**: usa `window.Interface.Notification` y `window.Interface.Icons`, que ya no existen (`runtime/src/index.ts:55`).
 - [x] **Tokens reales commiteados**: en `runtime/index.html:9` y `api/scripts/pipeline.js:6`. Eliminarlos y regenerarlos.
 - [x] **Dependencias fuera de lugar en la API**: `@tailwindcss/oxide`, `@types/react`, `ts-loader`, `ts-node` en `api/package.json`.
-- [ ] **Tipado estricto**: `noImplicitAny: false` en `api/tsconfig.json:21` y unas 190 apariciones de `any` en los tres paquetes, frente al "any prohibido" de `.cursorrules`.
+- [x] **Tipado estricto**: `noImplicitAny: false` en `api/tsconfig.json:21` y unas 190 apariciones de `any` en los tres paquetes, frente al "any prohibido" de `.cursorrules`.
 - [x] **Configuración del editor contradictoria**: `.vscode/settings.json` pide espacios y `.cursorrules` pide tabs.
-- [ ] **Código sin uso**: `UserService` y `AuthorizationController` vacíos, `recover` y `save` con DTO equivocado, comentario sin terminar en `runtime/src/index.ts:91`.
-- [ ] **Scripts de depuración en `api/scripts`**: con IDs de proyecto fijos; moverlos o eliminarlos.
-- [ ] **Logs excesivos por petición** en controladores y guards; sustituir por un logger estructurado.
+- [x] **Código sin uso**: `UserService` y `AuthorizationController` vacíos, `recover` y `save` con DTO equivocado, comentario sin terminar en `runtime/src/index.ts:91`.
+- [x] **Scripts de depuración en `api/scripts`**: con IDs de proyecto fijos; moverlos o eliminarlos.
+- [x] **Logs excesivos por petición** en controladores y guards; sustituir por un logger estructurado.
 
 ---
 
@@ -98,6 +98,6 @@ Causa común: el token de proyecto es público por diseño (el loader lo incrust
 - [ ] Añadir pruebas unitarias (Jest) para controladores y servicios.
 - [ ] Añadir pruebas E2E para flujos críticos (Login → Mutación → Consulta).
 - [x] Configurar rate limiting para endpoints públicos (Login/Registro).
-- [ ] Logs estructurados (Winston o Pico) en lugar de `ConsoleLogger`.
+- [x] Logs estructurados (Winston o Pico) en lugar de `ConsoleLogger`.
 - [ ] Scripts para popular o limpiar la base de datos localmente (Seeding).
 - [ ] Preparar el despliegue a producción (Vercel/Netlify para la App, Render/Railway/AWS para la API).

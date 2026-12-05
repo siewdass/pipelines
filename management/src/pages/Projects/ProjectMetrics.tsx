@@ -12,13 +12,23 @@ import { useQuery } from "../../hooks/useFetch";
 import Chart from "react-apexcharts";
 import { ApexOptions } from "apexcharts";
 
+interface ProjectMetricsData {
+  users: number;
+  roles: number;
+  permissions: number;
+  collections: number;
+  totalDocuments: number;
+  collectionCounts: { name: string; count: number }[];
+}
+
 export default function ProjectMetrics() {
   const { id } = useParams();
   const navigate = useNavigate();
   
   const [project, loading] = useQuery<any>(`project-${id}`, `/project/${id}`);
+  const [metrics, metricsLoading] = useQuery<ProjectMetricsData>(`project-metrics-${id}`, `/project/${id}/metrics`);
 
-  if (loading) {
+  if (loading || metricsLoading) {
     return (
       <div className="flex items-center justify-center p-12">
         <div className="w-8 h-8 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
@@ -26,20 +36,22 @@ export default function ProjectMetrics() {
     );
   }
 
-  // Placeholder data for metrics
+  const collectionNames = (metrics?.collectionCounts || []).map((c) => c.name);
+  const collectionValues = (metrics?.collectionCounts || []).map((c) => c.count);
+
   const trafficChartOptions: ApexOptions = {
     chart: { type: 'area', toolbar: { show: false }, zoom: { enabled: false }, background: 'transparent' },
     stroke: { curve: 'smooth', width: 2 },
     fill: { type: "gradient", gradient: { shadeIntensity: 1, opacityFrom: 0.5, opacityTo: 0, stops: [0, 90, 100] } },
     dataLabels: { enabled: false },
     colors: ['#465fff'],
-    xaxis: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], axisBorder: { show: false }, axisTicks: { show: false } },
+    xaxis: { categories: collectionNames.length > 0 ? collectionNames : ['No collections'], axisBorder: { show: false }, axisTicks: { show: false } },
     yaxis: { show: false },
     grid: { show: false },
     theme: { mode: 'dark' }
   };
 
-  const trafficChartSeries = [{ name: 'Requests', data: [31, 40, 28, 51, 42, 109, 100] }];
+  const trafficChartSeries = [{ name: 'Documents', data: collectionValues.length > 0 ? collectionValues : [0] }];
 
   return (
     <div className="w-full">

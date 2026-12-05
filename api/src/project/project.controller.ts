@@ -223,6 +223,42 @@ export class ProjectController {
 		return { ok: true, message: 'Origin removed successfully' }
 	}
 
+	@Get(':id/metrics')
+	async getMetrics(@Req() req: Request & { accountId: string }, @Param('id') id: string) {
+		const { accountId } = req
+		const project = await this.projectModel.findOne({ _id: id, accountId }).lean().exec()
+		if (!project) throw new NotFoundException('project not found')
+
+		const { db } = await this.projectService.getProjectContext(id)
+		const collections = await db.listCollections().toArray()
+		const systemNames = new Set(['users', 'roles', 'permissions', 'schemas'])
+		const dataCollections = collections.filter((c) => !systemNames.has(c.name))
+
+		const [usersCount, rolesCount, permissionsCount] = await Promise.all([
+			db.collection('users').countDocuments(),
+			db.collection('roles').countDocuments(),
+			db.collection('permissions').countDocuments(),
+		])
+
+		const collectionCounts = await Promise.all(
+			dataCollections.map(async (c) => ({
+				name: c.name,
+				count: await db.collection(c.name).countDocuments(),
+			}))
+		)
+
+		const totalDocuments = collectionCounts.reduce((acc, c) => acc + c.count, 0)
+
+		return {
+			users: usersCount,
+			roles: rolesCount,
+			permissions: permissionsCount,
+			collections: dataCollections.length,
+			totalDocuments,
+			collectionCounts,
+		}
+	}
+
 	@Get(':id/email-settings')
 	async getEmailSettings(@Req() req: Request & { accountId: string }, @Param('id') id: string) {
 		const { accountId } = req

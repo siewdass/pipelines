@@ -7,6 +7,15 @@ export class CreateUserDto {
 	@IsOptional()
 	@IsString()
 	name?: string
+
+	@IsOptional()
+	@IsString()
+	password?: string
+
+	@IsOptional()
+	@IsArray()
+	@IsString({ each: true })
+	roles?: string[]
 }
 
 export class UpdateUserDto {

@@ -87,5 +87,3 @@ console.log("[Runtime] Core initialized.", {
 	Assets: Object.keys((window as any).Assets),
 	Main: Main 
 });
-
-// users perimsons y 

@@ -116,7 +116,7 @@ export class DatabaseService {
 				const pivotName = `${source}_${target}`
 				const parentId = doc._id
 				const relations = await db.collection(pivotName).find({ [source]: parentId }).project({ [target]: 1, _id: 0 }).toArray()
-				const ids = relations.map(r => r[target])
+				const ids = relations.map((r: Record<string, unknown>) => r[target])
 				if (ids.length > 0) {
 					const related = await db.collection(target).find({ _id: { $in: ids } }).toArray()
 					doc[key] = related

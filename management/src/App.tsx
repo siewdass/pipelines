@@ -5,20 +5,9 @@ import SignIn from "./pages/AuthPages/SignIn";
 import SignUp from "./pages/AuthPages/SignUp";
 import NotFound from "./pages/OtherPage/NotFound";
 import UserProfiles from "./pages/UserProfiles";
-import Videos from "./pages/UiElements/Videos";
-import Images from "./pages/UiElements/Images";
-import Alerts from "./pages/UiElements/Alerts";
-import Badges from "./pages/UiElements/Badges";
-import Avatars from "./pages/UiElements/Avatars";
-import Buttons from "./pages/UiElements/Buttons";
-import LineChart from "./pages/Charts/LineChart";
-import BarChart from "./pages/Charts/BarChart";
-import BasicTables from "./pages/Tables/BasicTables";
 import Projects from "./pages/Projects";
-import Blank from "./pages/Blank";
 import AppLayout from "./layout/AppLayout";
 import { ScrollToTop } from "./components/common/ScrollToTop";
-import Home from "./pages/Dashboard/Home";
 import { useAuthStore } from "./state/auth";
 import { NavigateSetter } from "./hooks/useRouter";
 import Landing from "./pages/Landing";
@@ -34,28 +23,18 @@ export default function App() {
     {
       element: isAuthenticated ? <AppLayout /> : <Navigate to="/signin" />,
       children: [
-        { path: "/dashboard", element: <Home /> },
+        { path: "/dashboard", element: <Navigate to="/projects" replace /> },
         { path: "/profile", element: <UserProfiles /> },
-        { path: "/blank", element: <Blank /> },
         { path: "/projects/*", element: <Projects /> },
-        { path: "/basic-tables", element: <BasicTables /> },
-        { path: "/alerts", element: <Alerts /> },
-        { path: "/avatars", element: <Avatars /> },
-        { path: "/badge", element: <Badges /> },
-        { path: "/buttons", element: <Buttons /> },
-        { path: "/images", element: <Images /> },
-        { path: "/videos", element: <Videos /> },
-        { path: "/line-chart", element: <LineChart /> },
-        { path: "/bar-chart", element: <BarChart /> },
       ],
     },
     {
       path: "/signin",
-      element: isAuthenticated ? <Navigate to="/dashboard" /> : <SignIn />,
+      element: isAuthenticated ? <Navigate to="/projects" /> : <SignIn />,
     },
     {
       path: "/signup",
-      element: isAuthenticated ? <Navigate to="/dashboard" /> : <SignUp />,
+      element: isAuthenticated ? <Navigate to="/projects" /> : <SignUp />,
     },
     {
       path: "*",

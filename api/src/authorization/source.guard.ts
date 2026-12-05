@@ -66,7 +66,12 @@ export class SourceGuard implements CanActivate {
 
 		const protectedRules = await permissionsColl.find({ resources: { $in: sourcesArray }, [ action ]: true }).toArray()
 		if (protectedRules.length === 0) {
-			return true // Ninguna de las colecciones solicitadas tiene reglas de protección -> PUBLIC
+			if (process.env.PUBLIC_BY_DEFAULT === 'true') {
+				return true
+			}
+			if (!userId) {
+				throw new ForbiddenException(`Unauthorized: Authentication required for (${sourcesArray.join(', ')})`)
+			}
 		}
 
 		const protectedSourcesInReq = new Set<string>()

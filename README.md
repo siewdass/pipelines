@@ -42,3 +42,7 @@ A simple reference of the key systems, hooks, and libraries used in this project
 ## 🔔 Notifications
 - **Library**: `sonner`
 - **What it does**: Global toast system rendered in the main layout. Intercepts API errors and mutation success messages automatically.
+
+## ⚙️ Backend Environment & Routes (`api`)
+- **Environment Variables**: `MONGO_URI`, `PORT`, `USER_JWT_SECRET`, `ACCOUNT_JWT_SECRET`, `PROJECT_JWT_SECRET`, `GEMINI_API_KEY`, `CORS_ORIGINS`, `RUNTIME_DIST_PATH`.
+- **Main Route Prefixes**: `/authentication`, `/account`, `/project`, `/database`, `/inquiry`, `/mutation`, `/user`, `/assemble`, `/serve`.
